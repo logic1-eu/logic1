@@ -1,4 +1,8 @@
-"""Run the normal test target with a selected RCF backend in a project copy."""
+"""Run the normal test target with a selected RCF backend in a project copy.
+
+This branch selects its backend through the term package's re-export;
+atomic formulas and types are shared by both backends.
+"""
 
 import argparse
 import os
@@ -10,7 +14,6 @@ import tempfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
-MODULES = ("term", "atomic", "types")
 BACKENDS = ("sage", "flint")
 
 
@@ -23,17 +26,15 @@ def main(backend: str) -> int:
             ignore=shutil.ignore_patterns(".mypy_cache", ".pytest_cache", "__pycache__"),
         )
 
-        wrappers = [project / "logic1" / "theories" / "RCF" / f"{name}.py"
-                    for name in MODULES]
-        for name, wrapper in zip(MODULES, wrappers):
-            contents = wrapper.read_text().strip()
-            expected = {f"from logic1.theories.RCF.{choice}.{name} import *"
-                        for choice in BACKENDS}
-            if contents not in expected:
-                raise RuntimeError(f"Unexpected contents in {ROOT / wrapper.relative_to(project)}")
+        wrapper = project / "logic1" / "theories" / "RCF" / "term" / "__init__.py"
+        contents = [line.strip() for line in wrapper.read_text().splitlines()
+                    if line.strip() and not line.lstrip().startswith("#")]
+        expected = {f"from logic1.theories.RCF.term.term_{choice} import *"
+                    for choice in BACKENDS}
+        if len(contents) != 1 or contents[0] not in expected:
+            raise RuntimeError(f"Unexpected contents in {ROOT / wrapper.relative_to(project)}")
 
-        for name, wrapper in zip(MODULES, wrappers):
-            wrapper.write_text(f"from logic1.theories.RCF.{backend}.{name} import *\n")
+        wrapper.write_text(f"from logic1.theories.RCF.term.term_{backend} import *\n")
 
         env = os.environ.copy()
         env["DOT_SAGE"] = str(Path(temporary_dir) / "sage")
