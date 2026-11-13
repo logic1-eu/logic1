@@ -26,7 +26,7 @@ class _SubstValue:
     def __post_init__(self) -> None:
         assert self.coefficient != 0 or self.variable is None
 
-    @lru_cache(maxsize=CACHE_SIZE)
+    # @lru_cache(maxsize=CACHE_SIZE)
     def as_term(self) -> Term:
         if self.variable is None:
             return Term(self.coefficient)

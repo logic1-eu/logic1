@@ -4,7 +4,6 @@ from collections.abc import Container
 from dataclasses import dataclass
 from enum import auto, Enum
 from fractions import Fraction
-from functools import lru_cache
 from typing import (ClassVar, Final, Generic, Iterable, Iterator, Mapping, Optional, Self, TypeVar)
 
 from gmpy2 import mpq
@@ -43,8 +42,7 @@ CACHE_SIZE: Final[Optional[int]] = 2**16
 
 def _caches():
     from logic1.theories.RCF.simplify import Simplify
-    from logic1.theories.RCF.substitution import _SubstValue
-    return [Term.factor, _SubstValue.as_term, Simplify._simpl_at]
+    return [Simplify._simpl_at]
 
 def cache_clear():
     for cache in _caches():
@@ -612,7 +610,6 @@ class Term(firstorder.Term['Term', 'Variable', Number, SortKey['Term']]):
         # Eq.__bool__, which supports some comparisons in Boolean contexts.
         # Same for __ne__.
         lhs = self - other
-        # Use poly.lc() in order to support @lru_cache on Term.lc().
         if lhs.poly.lc() < 0:
             lhs = -lhs
         return Eq(lhs, 0)
@@ -849,7 +846,6 @@ class Term(firstorder.Term['Term', 'Variable', Number, SortKey['Term']]):
         d_poly = {key.poly: value for key, value in degrees.items()}
         return Term._from_sage(self.poly.coefficient(d_poly))
 
-    @lru_cache(maxsize=CACHE_SIZE)
     def constant_coefficient(self) -> mpq:
         """Return the constant coefficient of this term.
 
@@ -865,7 +861,6 @@ class Term(firstorder.Term['Term', 'Variable', Number, SortKey['Term']]):
         """
         return mpq(self.poly.constant_coefficient())
 
-    @lru_cache(maxsize=CACHE_SIZE)
     def content(self) -> mpq:
         """Return the content of this term, which is defined as the gcd of its
         integer coefficients.
@@ -914,7 +909,6 @@ class Term(firstorder.Term['Term', 'Variable', Number, SortKey['Term']]):
         """
         return Term._from_sage(self.poly.derivative(self.polynomial_ring(x.poly), n))
 
-    @lru_cache(maxsize=CACHE_SIZE)
     def factor(self) -> tuple[mpq, dict[Term, int]]:
         """A polynomial factorization of this term. Returns a pair `(unit, D)`,
         where `unit` is a rational number, the keys of `D` are irreducible
@@ -1134,7 +1128,6 @@ class Term(firstorder.Term['Term', 'Variable', Number, SortKey['Term']]):
         """
         return self.poly.is_zero()
 
-    @lru_cache(maxsize=CACHE_SIZE)
     def lc(self) -> mpq:
         """Return the leading coefficient of this term with respect to the
         degree lexicographical term order :mod:`deglex <sage.rings.polynomial.term_order>`.
@@ -1180,13 +1173,11 @@ class Term(firstorder.Term['Term', 'Variable', Number, SortKey['Term']]):
         """
         return [Term._from_sage(monomial) for monomial in self.poly.monomials()]
 
-    @lru_cache(maxsize=CACHE_SIZE)
     def normalize(self) -> Term:
         """Divide this term by its leading coefficient, so that the result is monic.
         """
         return Term._from_sage(self.poly / self.poly.lc())
 
-    @lru_cache(maxsize=CACHE_SIZE)
     def primitive_part(self, positive: bool = False) -> Term:
         """Return the primitive part of this term. This is ``self`` divided by
         its (positive) content, so that ``self.content() * self.primitive_part()
@@ -1285,7 +1276,6 @@ class Term(firstorder.Term['Term', 'Variable', Number, SortKey['Term']]):
             sage_keywords[str(variable.poly)] = substitute.poly
         return Term._from_sage(self.polynomial_ring(self.poly).subs(**sage_keywords))
 
-    @lru_cache(maxsize=CACHE_SIZE)
     def subs_linear_solution(self, x: Variable, minimal_polynomial: Term) -> Term:
         """Substitute the solution of the weakly parametric linear polynomial
         ``minimal_polynomial`` into this weakly parametric linear polynomial.
