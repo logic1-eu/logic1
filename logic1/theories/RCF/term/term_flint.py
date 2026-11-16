@@ -22,8 +22,7 @@ CACHE_SIZE: Final[Optional[int]] = 2**16
 
 def _caches():
     from logic1.theories.RCF.simplify import Simplify
-    from logic1.theories.RCF.substitution import _SubstValue
-    return [_SubstValue.as_term, Simplify._simpl_at]
+    return [Simplify._simpl_at]
 
 def cache_clear():
     for cache in _caches():
