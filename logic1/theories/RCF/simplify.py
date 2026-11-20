@@ -393,11 +393,7 @@ class _BasicKnowledge:
             range_ = _Range(True, -EP_INF, ep, True, set())
         else:
             assert False, rel
-        bknowl = cls(term, range_)
-        # This classmethod is essentially a constructor. We eventually call
-        # __post_init__() instead of adding assertion earlier.
-        bknowl.__post_init__()
-        return bknowl
+        return cls(term, range_)
 
 
 @dataclass
@@ -661,7 +657,7 @@ class InternalRepresentation(
         :meth:`.abc.simplify.InternalRepresentation.transform_atom`.
         """
         G = self._subst.as_gb()
-        assert atom.rhs == 0
+        assert atom.rhs.is_zero()
         lhs = atom.lhs.reduce(G)
         if lhs.is_constant():
             return Eq(0, 0) if atom.op(lhs, 0) else Eq(1, 0)
