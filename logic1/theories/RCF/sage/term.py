@@ -264,7 +264,7 @@ class Term(RCF.abc.term.Term['Term',
         """
         for coefficient, power_product in self._poly:
             monomial = Term._from_raw(power_product)
-            yield mpq(coefficient), monomial
+            yield coefficient.__mpq__(), monomial
 
     def coefficient(self, degrees: dict[Variable, int]) -> Term:
         """Return the coefficient of the variables with the degrees specified in
@@ -303,7 +303,7 @@ class Term(RCF.abc.term.Term['Term',
             :external:meth:`MPolynomial_libsingular.constant_coefficient()
             <sage.rings.polynomial.multi_polynomial_libsingular.MPolynomial_libsingular.constant_coefficient>`
         """
-        return mpq(self._poly.constant_coefficient())
+        return self._poly.constant_coefficient().__mpq__()
 
     def content(self) -> mpq:
         """Return the content of this term, which is defined as the positive gcd
@@ -497,7 +497,7 @@ class Term(RCF.abc.term.Term['Term',
             :external:meth:`MPolynomial_libsingular.lc()
             <sage.rings.polynomial.multi_polynomial_libsingular.MPolynomial_libsingular.lc>`
         """
-        return mpq(self._poly.lc())
+        return self._poly.lc().__mpq__()
 
     @staticmethod
     def _le_type() -> type[Le]:
@@ -621,7 +621,7 @@ class Term(RCF.abc.term.Term['Term',
             for i, exponent in enumerate(etuple):
                 if exponent:
                     result[Variable._from_gen(gens[i])] = int(exponent)
-            yield result, mpq(coefficient)
+            yield result, coefficient.__mpq__()
 
     @staticmethod
     def _term_type() -> type[Term]:
