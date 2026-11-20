@@ -322,6 +322,15 @@ class _BasicKnowledge:
             c2 = self.term.monomial_coefficient(x2)
             return (_SubstValue(c1, x1), _SubstValue(-c2, x2))
 
+    def intersect(self, _range: _Range) -> Self:
+        """Intersect ``_range`` with the known range of this term.
+        """
+        try:
+            narrowed = _range.intersection(self.range)
+        except ValueError:
+            raise InternalRepresentation.Inconsistent()
+        return self.__class__(self.term, narrowed)
+
     def is_substitution(self, level: int) -> bool:
         assert level in range(3)
         if level >= 1:
@@ -407,8 +416,8 @@ class _Knowledge:
         return f'{{{", ".join(entries)}}}'
 
     def add(self, bknowl: _BasicKnowledge) -> None:
-        bknowl = self.prune(bknowl)
-        self.dict_[bknowl.term.sort_key()] = bknowl.range
+        known_range = self.get(bknowl.term)
+        self.store(bknowl.intersect(known_range))
 
     def copy(self) -> Self:
         return self.__class__(self.options, self.dict_.copy())
@@ -425,24 +434,6 @@ class _Knowledge:
         except ValueError:
             raise InternalRepresentation.Inconsistent()
 
-    def is_known(self, bknowl: _BasicKnowledge) -> bool:
-        """Return True iff bknowl can be derived from self. Raise Inconsistent
-        when detecting that bknowl.range would become empty.
-        """
-        bknowl = self.prune(bknowl)
-        return self.get(bknowl.term) != bknowl.range
-
-    def prune(self, bknowl: _BasicKnowledge) -> _BasicKnowledge:
-        """Prune bknowl via intersection with self. Raise Inconsistent if
-        bknowl.range would become empty.
-        """
-        range_ = self.get(bknowl.term)
-        try:
-            range_ = range_.intersection(bknowl.range)
-        except ValueError:
-            raise InternalRepresentation.Inconsistent()
-        return bknowl.__class__(bknowl.term, range_)
-
     def reduce(self, G: Collection[Term]) -> Self:
         """Reduce all _BasicKnowledge.term in self modulo G. There is no
         Gröbner basis computed here.
@@ -454,6 +445,14 @@ class _Knowledge:
                 continue
             knowl.add(maybe_bknowl)
         return knowl
+
+    def store(self, bknowl: _BasicKnowledge) -> None:
+        """Store ``bknowl`` in ``self``.
+
+        ``bknowl`` is expected to have its range already intersected with the
+        known range of its term.
+        """
+        self.dict_[bknowl.term.sort_key()] = bknowl.range
 
     def _term_as_range(self, f: Term) -> _Range:
         """
@@ -541,15 +540,17 @@ class InternalRepresentation(
             maybe_bknowl = _BasicKnowledge.from_atom(atom).reduce(self._subst.as_gb())
             if maybe_bknowl is None:
                 continue
-            bknowl = self._knowl.prune(maybe_bknowl)
-            if self._knowl.is_known(maybe_bknowl):
-                if bknowl.is_substitution(self._options.substitute):
-                    self._propagate(bknowl)
-                    restart = abc.simplify.RESTART.ALL
-                else:
-                    self._knowl.add(bknowl)
-                    if restart is not abc.simplify.RESTART.ALL:
-                        restart = abc.simplify.RESTART.OTHERS
+            known_range = self._knowl.get(maybe_bknowl.term)
+            bknowl = maybe_bknowl.intersect(known_range)
+            if bknowl.range == known_range:
+                continue
+            if bknowl.is_substitution(self._options.substitute):
+                self._propagate(bknowl)
+                restart = abc.simplify.RESTART.ALL
+            else:
+                self._knowl.store(bknowl)
+                if restart is not abc.simplify.RESTART.ALL:
+                    restart = abc.simplify.RESTART.OTHERS
             # print(f'{self=}')
             # print()
         return restart
