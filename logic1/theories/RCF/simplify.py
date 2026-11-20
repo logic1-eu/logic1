@@ -20,7 +20,7 @@ from logic1.firstorder import And, _F, Not, Or, _T
 from logic1.theories.RCF.atomic import AtomicFormula, Eq, Ge, Le, Gt, Lt, Ne
 from logic1.theories.RCF.definite import Definite
 from logic1.theories.RCF.substitution import _SubstValue, _Substitution  # type: ignore
-from logic1.theories.RCF.term import CACHE_SIZE, Term, Variable
+from logic1.theories.RCF.term import CACHE_SIZE, SortKey, Term, Variable
 from logic1.theories.RCF.types import Formula, Number
 
 from logic1.theories.RCF.range import EndPoint, EP_INF, EP_ZERO, _Range, RANGE_R  # type: ignore
@@ -392,13 +392,15 @@ class _BasicKnowledge:
 @dataclass
 class _Knowledge:
 
+    # Use SortKey as the key in the dictionary for efficient term comparison.
+
     options: Options
-    dict_: dict[Term, _Range] = field(default_factory=dict)
+    dict_: dict[SortKey, _Range] = field(default_factory=dict)
 
     def __iter__(self) -> Iterator[_BasicKnowledge]:
         # Used in InternalRepresentation.extract().
-        for t in self.dict_:
-            yield _BasicKnowledge(t, self.get(t))
+        for key in self.dict_:
+            yield _BasicKnowledge(key.term, self.get(key.term))
 
     def __str__(self) -> str:
         entries = [str(key) + ' in ' + str(range) for key, range in self.dict_.items()]
@@ -406,18 +408,18 @@ class _Knowledge:
 
     def add(self, bknowl: _BasicKnowledge) -> None:
         bknowl = self.prune(bknowl)
-        self.dict_[bknowl.term] = bknowl.range
+        self.dict_[bknowl.term.sort_key()] = bknowl.range
 
     def copy(self) -> Self:
         return self.__class__(self.options, self.dict_.copy())
 
-    def get(self, key: Term) -> _Range:
-        explicit_range = self.dict_.get(key, RANGE_R)
+    def get(self, term: Term) -> _Range:
+        explicit_range = self.dict_.get(term.sort_key(), RANGE_R)
         if not self.options.implicit_ranges:
             return explicit_range
-        if key.is_variable():
+        if term.is_variable():
             return explicit_range
-        implicit_range = self._term_as_range(key)
+        implicit_range = self._term_as_range(term)
         try:
             return explicit_range.intersection(implicit_range)
         except ValueError:
@@ -472,13 +474,13 @@ class _Knowledge:
         >>> print(K._term_as_range(h))
         (-oo, oo)
         >>> K = _Knowledge(Options(),
-        ...                {x: _Range(True, EP_ZERO, EP_INF, True),
-        ...                 y: _Range(True, -EP_INF, EP_ZERO, True)})
+        ...                {x.sort_key(): _Range(True, EP_ZERO, EP_INF, True),
+        ...                 y.sort_key(): _Range(True, -EP_INF, EP_ZERO, True)})
         >>> print(K._term_as_range(h))
         (0, oo)
         >>> K = _Knowledge(Options(),
-        ...                {x: _Range(True, -EP_INF, EP_ZERO, False),
-        ...                 y: _Range(False, EP_ZERO, EP_INF, True)})
+        ...                {x.sort_key(): _Range(True, -EP_INF, EP_ZERO, False),
+        ...                 y.sort_key(): _Range(False, EP_ZERO, EP_INF, True)})
         >>> print(K._term_as_range(h,))
         [0, oo)
         """
@@ -490,7 +492,7 @@ class _Knowledge:
             for variable, exponent in monomial.items():
                 # We know exponent != 0, and exponentiaton by 1 is implemented
                 # sufficiently efficient.
-                power = self.dict_.get(variable, RANGE_R) ** exponent
+                power = self.dict_.get(variable.sort_key(), RANGE_R) ** exponent
                 term_result *= power
                 if term_result == RANGE_R:
                     return RANGE_R

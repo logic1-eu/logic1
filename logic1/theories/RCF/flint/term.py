@@ -349,9 +349,18 @@ class SortKey(RCF.abc.term.SortKey["Term"]):
     term: Term
 
     def __eq__(self, other: object) -> bool:
+        """Check equality of two :class:`SortKey` instances.
+
+        Two :class:`SortKey` instances are considered equal if their
+        corresponding polynomials are equal when coerced to a common ring
+        It is not necessary to call the :meth:`cmp` method here.
+        """
         if not isinstance(other, SortKey):
             return False
-        return self.cmp(other) == 0
+        ring = self.term._ring | other.term._ring
+        p = ring.coerce_poly(self.term._poly)
+        q = ring.coerce_poly(other.term._poly)
+        return p == q
 
     def __ge__(self, other: Self) -> bool:
         return self.cmp(other) >= 0
@@ -369,9 +378,18 @@ class SortKey(RCF.abc.term.SortKey["Term"]):
         return self.cmp(other) < 0
 
     def __ne__(self, other: object) -> bool:
+        """Check disequality of two :class:`SortKey` instances.
+
+        Two :class:`SortKey` instances are considered equal if their
+        corresponding polynomials are equal when coerced to a common ring
+        It is not necessary to call the :meth:`cmp` method here.
+        """
         if not isinstance(other, SortKey):
             return True
-        return self.cmp(other) != 0
+        ring = self.term._ring | other.term._ring
+        p = ring.coerce_poly(self.term._poly)
+        q = ring.coerce_poly(other.term._poly)
+        return p != q
 
     def cmp(self, other: Self) -> int:
         ring = self.term._ring | other.term._ring

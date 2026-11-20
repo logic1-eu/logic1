@@ -248,7 +248,8 @@ class Term(RCF.abc.term.Term['Term',
             raise ValueError(f'expected a number type; {arg} is {type(arg)}')
         # The use of mpq prevents Sage approximations of floating-point ``arg``
         # Term(1/10) above is an example, where 1/10 would be preserved.
-        self._poly = Term._CONSTANT_RING._wrapped_ring(mpq(arg))  # type: ignore
+        # Explicitly calling Rational prevents string parsing in Sage.
+        self._poly = Term._CONSTANT_RING._wrapped_ring(Rational(mpq(arg)))  # type: ignore
         self._hash = None
 
     def __iter__(self) -> Iterator[tuple[mpq, Term]]:
