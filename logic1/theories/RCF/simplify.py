@@ -344,7 +344,9 @@ class _BasicKnowledge:
                 return mons[0].is_variable() and mons[1].is_variable() and self.range.start == EP_ZERO
         return False
 
-    def reduce(self, G: Iterable[Term]) -> Optional[Self]:
+    def reduce(self, G: Collection[Term]) -> Optional[Self]:
+        if not G:
+            return self
         t = self.term.reduce(G)
         if t.is_constant():
             if EndPoint(t.constant_coefficient()) in self.range:
