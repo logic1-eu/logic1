@@ -8,6 +8,9 @@ AGENTS.md
 .coverage.*
 htmlcov
 
+# pytest-benchmark
+.benchmarks
+
 # Jupyter Notebook
 .ipynb_checkpoints
 *.ipynb
