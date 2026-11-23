@@ -579,53 +579,14 @@ class Term[τ: Term,
             raise ValueError(f'{self} is not a variable')
         return self.__class__._variable_type()._from_gen(self._poly)
 
+    @abstractmethod
     def coefficient(self, degrees: dict[χ, int]) -> τ:
         """Return the coefficient of the variables with the degrees specified in
-        the ``degrees``. Mathematically, this is the coefficient in the base
-        ring adjoined by the variables of this ring that are not listed in
+        ``degrees``. Mathematically, this is the coefficient in the base ring
+        adjoined by the variables of this ring that are not listed in
         ``degrees``.
-
-        >>> from logic1.theories.RCF import VV
-        >>> x, y = VV.get('x', 'y')
-        >>> t = (x - y + 2) ** 2
-        >>> t.coefficient({x: 1, y: 1})
-        -2
-        >>> t.coefficient({x: 1})
-        -2*y + 4
         """
-
-        def subtract_if_subset(d1: dict[χ, int], d2: dict[χ, int]) -> Optional[dict[χ, int]]:
-            """Check if d2 constraints are satisfied by d1, return remaining
-            exponents. Returns d1 with keys matching d2 removed, if each key in
-            d2 either has a zero exponent and does not exist in d1, or has a
-            non-zero exponent and exists in d1 with the same exponent. Returns
-            None otherwise.
-            """
-            # Verify that contraint on d2 keys is satisfied
-            for name2, exp2 in d2.items():
-                if name2 not in d1:
-                    if exp2 != 0:
-                        return None
-                else:
-                    var1 = name2
-                    if d1[var1] != exp2:
-                        return None
-
-            # Return d1 with all variables mentioned in d2 removed
-            return {var1: exp1 for var1, exp1 in d1.items() if var1 not in d2}
-
-        # The result will have the same context as `self`. We reference
-        # `degrees` only by the names of the variables.
-        degrees_by_names = {var: exp for var, exp in degrees.items()}
-        ret = self.__class__._term_type()(0)
-        for exp_dict, coeff in self.summands():
-            summand_dict = subtract_if_subset(exp_dict, degrees_by_names)
-            if summand_dict is not None:
-                summand = self.__class__._term_type()(coeff)
-                for var, exp in summand_dict.items():
-                    summand *= var ** exp
-                ret += summand
-        return ret
+        ...
 
     def _coerce(self, ring: Ring[π, ρ]) -> τ:
         """Coerce the underlying polynomial of this term to the given ring.

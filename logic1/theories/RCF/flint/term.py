@@ -533,6 +533,42 @@ class Term(RCF.abc.term.Term['Term',
         self._hash = None
         self._poly = poly
 
+    def coefficient(self, degrees: dict[Variable, int]) -> Term:
+        """Return the coefficient of the variables with the degrees specified in
+        the ``degrees``. Mathematically, this is the coefficient in the base
+        ring adjoined by the variables of this ring that are not listed in
+        ``degrees``.
+
+        >>> x, y = VV.get('x', 'y')
+        >>> t = (x - y + 2) ** 2
+        >>> t.coefficient({x: 1, y: 1})
+        -2
+        >>> t.coefficient({x: 1})
+        -2*y + 4
+        """
+        ctx = self._poly.context()
+        names = ctx.names()
+        indices = {}
+        for variable, exponent in degrees.items():
+            name = str(variable._poly)
+            if name in names:
+                indices[ctx.variable_to_index(name)] = exponent
+            elif exponent != 0:
+                return Term(0)
+
+        terms = {}
+        for exponents, coefficient in self._poly.terms():
+            if all(exponents[i] == degree for i, degree in indices.items()):
+                remainder = list(exponents)
+                for i in indices:
+                    remainder[i] = 0
+                terms[tuple(remainder)] = coefficient
+
+        poly = ctx.from_dict(terms)
+        if poly.is_constant():
+            poly = poly.project_to_context(Term._CONSTANT_RING._wrapped_ring)
+        return Term._from_raw(poly)
+
     def constant_coefficient(self) -> mpq:
         """Return the constant coefficient of this Term.
         """
