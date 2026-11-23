@@ -50,6 +50,9 @@ class Rational:
     def __invert__(self) -> Self:
         ...
 
+    def __mpq__(self) -> mpq:
+        ...
+
     def __mul__(self, other: object) -> Any:
         ...
 

@@ -17,9 +17,10 @@ from gmpy2 import mpq, sign
 
 from logic1 import abc
 from logic1.firstorder import And, _F, Not, Or, _T
-from logic1.theories.RCF.term import CACHE_SIZE, DEFINITE, Term, Variable
 from logic1.theories.RCF.atomic import AtomicFormula, Eq, Ge, Le, Gt, Lt, Ne
+from logic1.theories.RCF.definite import Definite
 from logic1.theories.RCF.substitution import _SubstValue, _Substitution  # type: ignore
+from logic1.theories.RCF.term import CACHE_SIZE, SortKey, Term, Variable
 from logic1.theories.RCF.types import Formula, Number
 
 from logic1.theories.RCF.range import EndPoint, EP_INF, EP_ZERO, _Range, RANGE_R  # type: ignore
@@ -321,6 +322,15 @@ class _BasicKnowledge:
             c2 = self.term.monomial_coefficient(x2)
             return (_SubstValue(c1, x1), _SubstValue(-c2, x2))
 
+    def intersect(self, _range: _Range) -> Self:
+        """Intersect ``_range`` with the known range of this term.
+        """
+        try:
+            narrowed = _range.intersection(self.range)
+        except ValueError:
+            raise InternalRepresentation.Inconsistent()
+        return self.__class__(self.term, narrowed)
+
     def is_substitution(self, level: int) -> bool:
         assert level in range(3)
         if level >= 1:
@@ -334,7 +344,9 @@ class _BasicKnowledge:
                 return mons[0].is_variable() and mons[1].is_variable() and self.range.start == EP_ZERO
         return False
 
-    def reduce(self, G: Iterable[Term]) -> Optional[Self]:
+    def reduce(self, G: Collection[Term]) -> Optional[Self]:
+        if not G:
+            return self
         t = self.term.reduce(G)
         if t.is_constant():
             if EndPoint(t.constant_coefficient()) in self.range:
@@ -381,64 +393,44 @@ class _BasicKnowledge:
             range_ = _Range(True, -EP_INF, ep, True, set())
         else:
             assert False, rel
-        bknowl = cls(term, range_)
-        # This classmethod is essentially a constructor. We eventually call
-        # __post_init__() instead of adding assertion earlier.
-        bknowl.__post_init__()
-        return bknowl
+        return cls(term, range_)
 
 
 @dataclass
 class _Knowledge:
 
+    # Use SortKey as the key in the dictionary for efficient term comparison.
+
     options: Options
-    dict_: dict[Term, _Range] = field(default_factory=dict)
+    dict_: dict[SortKey, _Range] = field(default_factory=dict)
 
     def __iter__(self) -> Iterator[_BasicKnowledge]:
         # Used in InternalRepresentation.extract().
-        for t in self.dict_:
-            yield _BasicKnowledge(t, self.get(t))
+        for key in self.dict_:
+            yield _BasicKnowledge(key.term, self.get(key.term))
 
     def __str__(self) -> str:
         entries = [str(key) + ' in ' + str(range) for key, range in self.dict_.items()]
         return f'{{{", ".join(entries)}}}'
 
     def add(self, bknowl: _BasicKnowledge) -> None:
-        bknowl = self.prune(bknowl)
-        self.dict_[bknowl.term] = bknowl.range
+        known_range = self.get(bknowl.term)
+        self.store(bknowl.intersect(known_range))
 
     def copy(self) -> Self:
         return self.__class__(self.options, self.dict_.copy())
 
-    def get(self, key: Term) -> _Range:
-        explicit_range = self.dict_.get(key, RANGE_R)
+    def get(self, term: Term) -> _Range:
+        explicit_range = self.dict_.get(term.sort_key(), RANGE_R)
         if not self.options.implicit_ranges:
             return explicit_range
-        if key.is_variable():
+        if term.is_variable():
             return explicit_range
-        implicit_range = self._term_as_range(key)
+        implicit_range = self._term_as_range(term)
         try:
             return explicit_range.intersection(implicit_range)
         except ValueError:
             raise InternalRepresentation.Inconsistent()
-
-    def is_known(self, bknowl: _BasicKnowledge) -> bool:
-        """Return True iff bknowl can be derived from self. Raise Inconsistent
-        when detecting that bknowl.range would become empty.
-        """
-        bknowl = self.prune(bknowl)
-        return self.get(bknowl.term) != bknowl.range
-
-    def prune(self, bknowl: _BasicKnowledge) -> _BasicKnowledge:
-        """Prune bknowl via intersection with self. Raise Inconsistent if
-        bknowl.range would become empty.
-        """
-        range_ = self.get(bknowl.term)
-        try:
-            range_ = range_.intersection(bknowl.range)
-        except ValueError:
-            raise InternalRepresentation.Inconsistent()
-        return bknowl.__class__(bknowl.term, range_)
 
     def reduce(self, G: Collection[Term]) -> Self:
         """Reduce all _BasicKnowledge.term in self modulo G. There is no
@@ -451,6 +443,14 @@ class _Knowledge:
                 continue
             knowl.add(maybe_bknowl)
         return knowl
+
+    def store(self, bknowl: _BasicKnowledge) -> None:
+        """Store ``bknowl`` in ``self``.
+
+        ``bknowl`` is expected to have its range already intersected with the
+        known range of its term.
+        """
+        self.dict_[bknowl.term.sort_key()] = bknowl.range
 
     def _term_as_range(self, f: Term) -> _Range:
         """
@@ -471,13 +471,13 @@ class _Knowledge:
         >>> print(K._term_as_range(h))
         (-oo, oo)
         >>> K = _Knowledge(Options(),
-        ...                {x: _Range(True, EP_ZERO, EP_INF, True),
-        ...                 y: _Range(True, -EP_INF, EP_ZERO, True)})
+        ...                {x.sort_key(): _Range(True, EP_ZERO, EP_INF, True),
+        ...                 y.sort_key(): _Range(True, -EP_INF, EP_ZERO, True)})
         >>> print(K._term_as_range(h))
         (0, oo)
         >>> K = _Knowledge(Options(),
-        ...                {x: _Range(True, -EP_INF, EP_ZERO, False),
-        ...                 y: _Range(False, EP_ZERO, EP_INF, True)})
+        ...                {x.sort_key(): _Range(True, -EP_INF, EP_ZERO, False),
+        ...                 y.sort_key(): _Range(False, EP_ZERO, EP_INF, True)})
         >>> print(K._term_as_range(h,))
         [0, oo)
         """
@@ -489,7 +489,7 @@ class _Knowledge:
             for variable, exponent in monomial.items():
                 # We know exponent != 0, and exponentiaton by 1 is implemented
                 # sufficiently efficient.
-                power = self.dict_.get(variable, RANGE_R) ** exponent
+                power = self.dict_.get(variable.sort_key(), RANGE_R) ** exponent
                 term_result *= power
                 if term_result == RANGE_R:
                     return RANGE_R
@@ -538,15 +538,17 @@ class InternalRepresentation(
             maybe_bknowl = _BasicKnowledge.from_atom(atom).reduce(self._subst.as_gb())
             if maybe_bknowl is None:
                 continue
-            bknowl = self._knowl.prune(maybe_bknowl)
-            if self._knowl.is_known(maybe_bknowl):
-                if bknowl.is_substitution(self._options.substitute):
-                    self._propagate(bknowl)
-                    restart = abc.simplify.RESTART.ALL
-                else:
-                    self._knowl.add(bknowl)
-                    if restart is not abc.simplify.RESTART.ALL:
-                        restart = abc.simplify.RESTART.OTHERS
+            known_range = self._knowl.get(maybe_bknowl.term)
+            bknowl = maybe_bknowl.intersect(known_range)
+            if bknowl.range == known_range:
+                continue
+            if bknowl.is_substitution(self._options.substitute):
+                self._propagate(bknowl)
+                restart = abc.simplify.RESTART.ALL
+            else:
+                self._knowl.store(bknowl)
+                if restart is not abc.simplify.RESTART.ALL:
+                    restart = abc.simplify.RESTART.OTHERS
             # print(f'{self=}')
             # print()
         return restart
@@ -655,7 +657,7 @@ class InternalRepresentation(
         :meth:`.abc.simplify.InternalRepresentation.transform_atom`.
         """
         G = self._subst.as_gb()
-        assert atom.rhs == 0
+        assert atom.rhs.is_zero()
         lhs = atom.lhs.reduce(G)
         if lhs.is_constant():
             return Eq(0, 0) if atom.op(lhs, 0) else Eq(1, 0)
@@ -766,7 +768,7 @@ class Simplify(abc.simplify.Simplify[
                 fac_junctor = And
             definite = lhs.is_definite()
             # Definiteness tests on original left hand side
-            if definite in (DEFINITE.NEGATIVE, DEFINITE.POSITIVE):
+            if definite in (Definite.NEGATIVE, Definite.POSITIVE):
                 return definite_junctor.definite_element()
             _, factors = lhs.factor()
             square_free_lhs = Term(1)
@@ -776,12 +778,12 @@ class Simplify(abc.simplify.Simplify[
                 square_free_lhs *= factor
             # Definiteness tests on square-free part:
             square_free_definite = square_free_lhs.is_definite()
-            if square_free_definite in (DEFINITE.NEGATIVE, DEFINITE.POSITIVE):
+            if square_free_definite in (Definite.NEGATIVE, Definite.POSITIVE):
                 return definite_junctor.definite_element()
             if explode_always or context == definite_junctor:
-                if square_free_definite in (DEFINITE.NEGATIVE_SEMI, DEFINITE.POSITIVE_SEMI):
+                if square_free_definite in (Definite.NEGATIVE_SEMI, Definite.POSITIVE_SEMI):
                     return split_definite(square_free_lhs)
-                if definite in (DEFINITE.NEGATIVE_SEMI, DEFINITE.POSITIVE_SEMI):
+                if definite in (Definite.NEGATIVE_SEMI, Definite.POSITIVE_SEMI):
                     return split_definite(lhs)
             if explode_always or context == fac_junctor:
                 args = (rel(factor, 0) for factor in factors)
@@ -792,13 +794,13 @@ class Simplify(abc.simplify.Simplify[
 
             def definiteness_test(f: Term) -> Optional[Formula]:
                 definite = f.is_definite()
-                if definite in (DEFINITE.POSITIVE, DEFINITE.POSITIVE_SEMI):
+                if definite in (Definite.POSITIVE, Definite.POSITIVE_SEMI):
                     return _T()
-                if definite is DEFINITE.NEGATIVE:
+                if definite is Definite.NEGATIVE:
                     return _F()
-                if definite is DEFINITE.NEGATIVE_SEMI:
+                if definite is Definite.NEGATIVE_SEMI:
                     return _simpl_at_eq_ne(Eq, f)
-                if definite is DEFINITE.UNKNOWN:
+                if definite is Definite.UNKNOWN:
                     return None
                 assert False
 
@@ -813,7 +815,7 @@ class Simplify(abc.simplify.Simplify[
             even_factor = Term(1)
             odd_factor = Term(1)
             for factor, multiplicity in factors.items():
-                if factor.is_definite() is DEFINITE.POSITIVE:
+                if factor.is_definite() is Definite.POSITIVE:
                     continue
                 if multiplicity % 2 == 0:
                     even_factors.append(factor)
@@ -822,11 +824,11 @@ class Simplify(abc.simplify.Simplify[
                     odd_factor *= factor
             remaining_squarefree_part = odd_factor * even_factor
             # Definiteness tests on factorization
-            if (sgn * odd_factor).is_definite() in (DEFINITE.POSITIVE, DEFINITE.POSITIVE_SEMI):
+            if (sgn * odd_factor).is_definite() in (Definite.POSITIVE, Definite.POSITIVE_SEMI):
                 return _T()
-            if (sgn * odd_factor).is_definite() is DEFINITE.NEGATIVE:
+            if (sgn * odd_factor).is_definite() is Definite.NEGATIVE:
                 return _simpl_at_eq_ne(Eq, even_factor)
-            if (sgn * odd_factor).is_definite() is DEFINITE.NEGATIVE_SEMI:
+            if (sgn * odd_factor).is_definite() is Definite.NEGATIVE_SEMI:
                 return _simpl_at_eq_ne(Eq, sgn * remaining_squarefree_part)
             hit = definiteness_test(sgn * remaining_squarefree_part)
             # Definiteness tests on signed remaining squarefree part:
