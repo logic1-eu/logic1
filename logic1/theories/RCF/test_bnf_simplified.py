@@ -192,6 +192,28 @@ def test_syntactic_reduction(sdnf: set[Cube], expected: set[Cube]) -> None:
     assert result == StrictDnf(expected)
 
 
+def test_syntactic_reduction_sorts_only_survivors(monkeypatch: pytest.MonkeyPatch) -> None:
+    cubes = StrictDnf((cube(x < 0, x > 0),))
+    monkeypatch.setattr(Cube, 'sort_key', Mock(side_effect=AssertionError('unexpected sorting')))
+    assert cubes.syntactic_reduction() == StrictDnf()
+
+
+def test_syntactic_reduction_uses_normalized_cube_order() -> None:
+    # Adding the redundant x <= 0 must preserve the first merge along x.
+    expected = StrictDnf((cube(x <= 0, y == 0), cube(x == 0, y < 0)))
+    for left in (cube(x < 0, y == 0), cube(x < 0, x <= 0, y == 0)):
+        cubes = StrictDnf((left, cube(x == 0, y < 0), cube(x == 0, y == 0)))
+        assert cubes.syntactic_reduction() == expected
+
+
+def test_syntactic_reduction_inserts_each_normalized_cube_once() -> None:
+    # The last two cubes normalize to the same cube. Its first insertion
+    # completes a merge to y <= 0; inserting it again would add it back.
+    cubes = StrictDnf((cube(x == 0, y == 0), cube(x != 0, y <= 0),
+                       cube(x == 0, y < 0), cube(x == 0, x <= 0, y < 0)))
+    assert cubes.syntactic_reduction() == StrictDnf((cube(y <= 0),))
+
+
 @pytest.mark.parametrize(('cls', 'expected_cubes'), [
         pytest.param(FinalCartesianBnf, 4, id='final'),
         pytest.param(AfterStepCartesianBnf, 1, id='after-step'),

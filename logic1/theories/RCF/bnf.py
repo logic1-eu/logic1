@@ -558,12 +558,10 @@ class StrictDnf:
     def syntactic_reduction(self) -> StrictDnf:
         """Return a new instance representing a syntactically reduced DNF.
 
-        The method starts with an empty ``StrictDnf`` instance and processes
-        the cubes stored in ``self`` in :meth:`Cube.sort_key` order. Each cube
-        is first normalized with :meth:`Cube.normalize`, which combines
-        relations on the same polynomial. If normalization detects a
-        contradiction, the cube is omitted. Otherwise, the normalized cube is
-        immediately added to the new instance using :meth:`insert`.
+        Normalize each cube with :meth:`Cube.normalize` and discard those
+        found contradictory. Sort the distinct normalized cubes by
+        :meth:`Cube.sort_key` and add each once to a new instance using
+        :meth:`insert`.
 
         Insertion uses structural subsumption and merging as needed, leaving the
         new instance syntactically reduced. If the empty cube is inserted or
@@ -575,11 +573,14 @@ class StrictDnf:
         performed. Contradictions and redundancies that depend on relationships
         between different polynomials may remain.
         """
-        result = StrictDnf()
-        for cube in sorted(self._cubes, key=Cube.sort_key):
+        survivors = set()
+        for cube in self._cubes:
             normalized = cube.normalize()
             if normalized is not None:
-                result.insert(normalized)
+                survivors.add(normalized)
+        result = StrictDnf()
+        for normalized in sorted(survivors, key=Cube.sort_key):
+            result.insert(normalized)
         return result
 
     def update(self, other: StrictDnf) -> None:

@@ -471,6 +471,50 @@ timings or tables were updated. The temporary driver is
 After the cleanup, Sage `make test` passed mypy and all 690 tests; the
 separate `make test-doc` run passed all 13 tests.
 
+### Sorting surviving cubes in batch reduction (2026-11-25)
+
+`StrictDnf.syntactic_reduction` normalizes each raw cube once, discards
+contradictions, and collects the normalized cubes in a set. It inserts each
+distinct cube once, in `Cube.sort_key` order. A strict subset therefore
+precedes its supersets in the input to `insert`. Adding a redundant sign
+constraint to a cube leaves its normalized sort key intact. `FINAL` and
+`AFTER_STEP` still build their complete products. `DURING_STEP` uses
+incremental insertion and bypasses this batch sort.
+
+The table records an earlier prototype that paired each survivor with its
+original cube and sorted by the original key to preserve the greedy insertion
+order. It gives median wall times in seconds for the full `dnf(bad)` call
+from `logic1/theories/RCF/test_regressions.txt`. Each cell used three fresh
+processes with `PYTHONHASHSEED=1`, `method="cartesian"`, and
+`max_pair_checks=500`. The baseline was `809f23d02156034152e94821a4155ab4c11ea393`.
+The runs used CPython 3.14.10, Sage 10.9, python-flint 0.8.0, and FLINT 3.3.0.
+
+| Schedule | FLINT baseline | FLINT original-key prototype | Sage baseline | Sage original-key prototype |
+| --- | ---: | ---: | ---: | ---: |
+| `FINAL` | 20.797 | 2.509 | 47.607 | 3.991 |
+| `AFTER_STEP` | 12.450 | 2.563 | 28.344 | 4.553 |
+| `DURING_STEP` | 0.204 | 0.206 | 0.381 | 0.376 |
+
+In the largest batch, `FINAL` sorted 1,758 of 85,932 raw cubes and
+`AFTER_STEP` sorted 1,228 of 42,316. All 36 timed calls produced the expected
+DNF. Separate traces at hash seeds 1 and 63 gave the same sequence of
+normalized cubes passed to `insert` for the baseline and the original-key
+prototype on both backends. Sorting by normalized keys can change which
+greedy cut happens first. With that ordering, both batch schedules also
+produced the expected `dnf(bad)` on both backends at seeds 1 and 63.
+
+Before deduplication, the original and normalized keys produced identical
+output formulas on the 13 inputs in `benchmarks/theories/RCF/motor_series/` for
+`FINAL` and `AFTER_STEP` on both backends (`PYTHONHASHSEED=1`,
+`max_pair_checks=500`).
+
+Distinct raw cubes can normalize to the same cube. Its first insertion may
+merge it with other cubes, so a second insertion can change the greedy result.
+In the largest `dnf(bad)` batch, deduplication reduced the number of insertions
+from 1,758 to 1,346 for `FINAL` and from 1,228 to 879 for `AFTER_STEP`.
+Both schedules produced the expected DNF on both backends at hash seed 1
+with `max_pair_checks=500`.
+
 ### Cube wrapper (2026-11-02)
 
 The module-level ordering helper was an intermediate arrangement. `Cube` now
