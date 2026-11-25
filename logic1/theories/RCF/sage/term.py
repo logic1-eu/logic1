@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import ClassVar, Final, Optional, Self, TypeVar, final
 
 from gmpy2 import mpq
@@ -35,7 +36,7 @@ CACHE_SIZE: Final[Optional[int]] = 2**16
 
 def _caches():
     from logic1.theories.RCF.simplify import Simplify
-    return [Simplify._simpl_at]
+    return [Simplify._simpl_at, Ring._change_parent]
 
 def cache_clear():
     for cache in _caches():
@@ -81,12 +82,46 @@ class Ring(RCF.abc.term.Ring['MPolynomial[Rational]', MPolynomialRing]):
         self._wrapped_ring = sage_PolynomialRing(QQ, sorted_names,
                                                  order=TERM_ORDER, implementation='singular')
 
+    @staticmethod
+    @lru_cache(maxsize=4096)
+    def _change_parent(source: MPolynomialRing, target: MPolynomialRing,
+                       poly: MPolynomial[Rational], target_id: int) -> MPolynomial[Rational]:
+        """Cache the conversion of ``poly`` from ``source`` to ``target``.
+
+        The source parent is part of the key because polynomials from different
+        parents can compare equal. Pass ``id(target)`` as ``target_id`` so equal
+        but distinct target rings get separate entries. The key holds a
+        reference to ``target``, keeping its ID valid for the life of the entry.
+
+        >>> x, = Ring(('x',)).get_gens()
+        >>> p = x**2 + 1
+        >>> A = Ring(('x', 'y'))._wrapped_ring
+        >>> B = MPolynomialRing(QQ, A.ngens(), A.variable_names(),
+        ...                     A.term_order())
+        >>> A == B, A is B
+        (True, False)
+
+        Each conversion returns a polynomial in the requested parent.
+        Repeating either conversion reuses its cached polynomial.
+
+        >>> Ring._change_parent.cache_clear()
+        >>> ring_a, ring_b = Ring.from_raw(A), Ring.from_raw(B)
+        >>> a, b = ring_a.coerce_poly(p), ring_b.coerce_poly(p)
+        >>> a.parent() is A, b.parent() is B
+        (True, True)
+        >>> ring_a.coerce_poly(p) is a, ring_b.coerce_poly(p) is b
+        (True, True)
+        """
+        return target(poly)
+
     def coerce_poly(self, poly: MPolynomial[Rational]) -> MPolynomial[Rational]:
         """Coerce poly to the :attr:`_wrapped_ring` of ``self``.
         """
-        if poly.parent() is self._wrapped_ring:
+        source = poly.parent()
+        target = self._wrapped_ring
+        if source is target:
             return poly
-        return self._wrapped_ring(poly)
+        return Ring._change_parent(source, target, poly, id(target))
 
     def get_gens(self) -> tuple[MPolynomial[Rational], ...]:
         """Return the variables of the polynomial ring.
