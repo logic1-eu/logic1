@@ -345,6 +345,14 @@ The unique instance of :class:`.VariableSet`.
 
 @dataclass
 class SortKey(RCF.abc.term.SortKey["Term"]):
+    """Order terms as Sage does, including terms from different rings.
+
+    >>> x, y = VV.get('x', 'y')
+    >>> sorted([x + 1, x - 1, x], key=SortKey)
+    [x - 1, x, x + 1]
+    >>> SortKey(x).cmp(SortKey(x + y - y))
+    0
+    """
 
     term: Term
 
@@ -357,9 +365,7 @@ class SortKey(RCF.abc.term.SortKey["Term"]):
         """
         if not isinstance(other, SortKey):
             return False
-        ring = self.term._ring | other.term._ring
-        p = ring.coerce_poly(self.term._poly)
-        q = ring.coerce_poly(other.term._poly)
+        p, q = SortKey._coerced_polys(self, other)
         return p == q
 
     def __ge__(self, other: Self) -> bool:
@@ -386,61 +392,33 @@ class SortKey(RCF.abc.term.SortKey["Term"]):
         """
         if not isinstance(other, SortKey):
             return True
-        ring = self.term._ring | other.term._ring
-        p = ring.coerce_poly(self.term._poly)
-        q = ring.coerce_poly(other.term._poly)
+        p, q = SortKey._coerced_polys(self, other)
         return p != q
 
+    @staticmethod
+    def _coerced_polys(left: SortKey, right: SortKey) -> tuple[fmpq_mpoly, fmpq_mpoly]:
+        """Return both polynomials in a common FLINT context.
+        """
+        p, q = left.term._poly, right.term._poly
+        if p.context() is not q.context():
+            ring = left.term._ring | right.term._ring
+            p, q = ring.coerce_poly(p), ring.coerce_poly(q)
+        return p, q
+
     def cmp(self, other: Self) -> int:
-        ring = self.term._ring | other.term._ring
-        p = ring.coerce_poly(self.term._poly)
-        q = ring.coerce_poly(other.term._poly)
+        p, q = SortKey._coerced_polys(self, other)
         return SortKey.cmp_sage_like(p, q)
 
     @staticmethod
     def cmp_sage_like(p: fmpq_mpoly, q: fmpq_mpoly) -> int:
-        """Comparator intended to match Sage MPolynomial_libsingular ordering.
+        """Compare polynomials in a common FLINT context in Sage order.
+
+        The leading monomial of p - q is the largest where p and q differ.
+        For equal polynomials, FLINT returns zero as the leading coefficient.
         """
-        def exp_key(exp_vec: tuple[int, ...]) -> tuple[int, ...]:
-            if TERM_ORDER == Ordering.deglex:
-                return (sum(exp_vec), *exp_vec)
-            if TERM_ORDER == Ordering.lex:
-                return exp_vec
-            if TERM_ORDER == Ordering.degrevlex:
-                return (sum(exp_vec), *(-e for e in reversed(exp_vec)))
-            raise NotImplementedError(f"Unsupported ordering: {TERM_ORDER!r}")
-
-        ep: Optional[tuple[int, ...]]
-        eq: Optional[tuple[int, ...]]
-
-        itp = iter(p.terms())  # yields (exp_vec, coeff) in descending monomial order
-        itq = iter(q.terms())
-        ep, cp = next(itp, (None, None))
-        eq, cq = next(itq, (None, None))
-        while ep is not None or eq is not None:
-            if ep is None:
-                # p missing this monomial => coeff 0
-                assert cq is not None
-                assert cq != 0
-                return -1 if 0 < cq else 1
-            if eq is None:
-                assert cp is not None
-                assert cp != 0
-                return -1 if cp < 0 else 1
-            assert cp is not None and cq is not None and cp != 0 and cq != 0
-            kp = exp_key(ep)
-            kq = exp_key(eq)
-            if kp == kq:
-                if cp == cq:
-                    ep, cp = next(itp, (None, None))
-                    eq, cq = next(itq, (None, None))
-                    continue
-                return -1 if cp < cq else 1
-            elif kp > kq:
-                return -1 if cp < 0 else 1
-            else:
-                return -1 if 0 < cq else 1
-        return 0
+        lc = (p - q).leading_coefficient()
+        n = int(lc.numerator)
+        return (n > 0) - (n < 0)
 
 
 class Term(RCF.abc.term.Term['Term',
