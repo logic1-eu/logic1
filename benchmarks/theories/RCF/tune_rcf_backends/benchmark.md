@@ -770,3 +770,26 @@ Both runs passed. Sums use the unrounded per-case times.
 
 The raw JSON, pytest logs, and metadata use the filename prefix
 `rev-term-sage-aa1dea3f-2026-11-23-` followed by `sage` or `flint`.
+
+## 2026-11-25 — Develop at 5eec5192
+
+The rightmost `develop` column in both backend tables records commit
+`5eec51928e3a1252a9adbc74c958e35f2676203a`. Each backend passed all 53
+cases. The totals sum the unrounded per-case `stats.mean` values.
+
+| Backend | Start (CET) | Sum of timed calls (s) | Pytest session (s) |
+|---|---|---:|---:|
+| Sage | 13:48:01 | 14.895987 | 18.35 |
+| FLINT | 13:48:21 | 11.673256 | 12.43 |
+
+The Sage and FLINT backends ran sequentially in fresh `logic1_dev`
+processes from separate archives of this revision. Each run used the
+matching compiled range extension, a fresh `DOT_SAGE`, `PYTHONHASHSEED=0`,
+and an empty `PYTEST_ADDOPTS`. Each case timed one invocation without
+warmup. The FLINT copy selected its backend in the `term.py`, `atomic.py`,
+and `types.py` wrappers. Both imports and backend selections were verified.
+
+The local `.benchmarks/` directory holds the raw JSON, pytest logs, and
+metadata under the prefix `develop-5eec5192-2026-11-25-` followed by
+`sage` or `flint`. The metadata records the command, package versions,
+source adjustments, and input and extension hashes for each run.
