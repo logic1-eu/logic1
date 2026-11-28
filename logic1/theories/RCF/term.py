@@ -1,1 +1,1 @@
-from logic1.theories.RCF.sage.term import *
+from logic1.theories.RCF.flint.term import *

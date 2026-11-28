@@ -1,1 +1,1 @@
-from logic1.theories.RCF.sage.atomic import *
+from logic1.theories.RCF.flint.atomic import *

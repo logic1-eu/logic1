@@ -20,6 +20,7 @@ dependencies = [
   "gmpy2",
   "networkx",
   "pyeda",
+  "python-flint",
   "sagemath",
   "typing-extensions",
 ]
@@ -30,11 +31,6 @@ classifiers = [
   "Topic :: Scientific/Engineering",
   "Programming Language :: Python :: 3",
   "Typing :: Typed"
-]
-
-[project.optional-dependencies]
-flint = [
-  "python-flint",
 ]
 
 [build-system]

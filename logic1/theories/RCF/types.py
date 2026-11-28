@@ -1,1 +1,1 @@
-from logic1.theories.RCF.sage.types import *
+from logic1.theories.RCF.flint.types import *

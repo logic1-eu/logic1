@@ -61,8 +61,8 @@ test_sage:
 
 test_both:
 	@status=0; \
-	$(MAKE) test_sage || status=1; \
 	$(MAKE) test_flint || status=1; \
+	$(MAKE) test_sage || status=1; \
 	exit $$status
 
 test-all: test test-doc
