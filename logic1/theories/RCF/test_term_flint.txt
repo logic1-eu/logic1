@@ -599,10 +599,10 @@ class Term:
     x**2 + z
 
     ----------------------------------------------------------------------------
-    Test from_sage/to_sage:
+    Test _from_sage/_to_sage:
     ----------------------------------------------------------------------------
     >>> tests = (y, f, f**2, x**2 + y**2 + 1, Term(0), Term(1), Term(mpq(1, 2)), Term(mpq(-3, 4)))
-    >>> all(Term.from_sage(test.to_sage()) == test for test in tests)
+    >>> all(Term._from_sage(test._to_sage()) == test for test in tests)
     True
 
     ----------------------------------------------------------------------------

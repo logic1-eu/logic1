@@ -61,11 +61,11 @@ def init_env_arg() -> list[str]:
     return list(VV._used)
 
 
-class UPolynomial:
+class _UPolynomial:
     """This class implements univariate polynomials with ``fmpq_mpoly`` as
     coefficients.
 
-    The class takes the role of ``UPolynomial`` :mod:`.term_sage`. All
+    The class takes the role of ``_UPolynomial`` :mod:`.term_sage`. All
     ``fmpq_mpoly`` coefficients must have the same Flint context. ``name`` is a
     name in that context, whose exponent is 0 in all coefficients.
     """
@@ -78,7 +78,7 @@ class UPolynomial:
         self.name = name
 
     def __repr__(self) -> str:
-        return f'UPolynomial({self.name}, {self.summands})'
+        return f'_UPolynomial({self.name}, {self.summands})'
 
     def __str__(self) -> str:
         summands = sorted(self.summands.items(), reverse=True)
@@ -102,10 +102,10 @@ class UPolynomial:
 
     @classmethod
     def from_fmpq_mpoly(cls, poly: fmpq_mpoly, name: str) -> Self:
-        """Convert a univariate fmpq_mpoly to an UPolynomial. If `name` does
+        """Convert a univariate fmpq_mpoly to an _UPolynomial. If `name` does
         not occur in the context of `poly`, we first project `poly` to a context
         containing `name`, which is then used as the common context for the
-        resulting UPolynomial.
+        resulting _UPolynomial.
         """
         ctx = poly.context()
         zero = ctx.constant(fmpq(0))
@@ -126,8 +126,8 @@ class UPolynomial:
             terms[exp] = my_coeff
         return cls(terms, name)
 
-    def pseudo_quo_rem(self, divisor: UPolynomial, full_delta: bool = True) \
-            -> tuple[UPolynomial, UPolynomial, fmpq_mpoly]:
+    def pseudo_quo_rem(self, divisor: _UPolynomial, full_delta: bool = True) \
+            -> tuple[_UPolynomial, _UPolynomial, fmpq_mpoly]:
         """Pseudo-quotient and pseudo-remainder following Knuth Vol. 2.
 
         Computes (Q, R, lc_pow) satisfying:
@@ -147,9 +147,9 @@ class UPolynomial:
 
         >>> ctx = fmpq_mpoly_ctx.get(('x',), TERM_ORDER)
         >>> x, = ctx.gens()
-        >>> A = UPolynomial.from_fmpq_mpoly(
+        >>> A = _UPolynomial.from_fmpq_mpoly(
         ...     x**8 - x**6 + 2*x**5 - 2*x**4 + 2*x**3 - 2*x**2 + 2*x - 1, 'x')
-        >>> B = UPolynomial.from_fmpq_mpoly(
+        >>> B = _UPolynomial.from_fmpq_mpoly(
         ...     3*x**6 - 5*x**4 + 3*x**3 - x, 'x')
         >>> Q, R, lc_pow = A.pseudo_quo_rem(B)
         >>> print(Q)
@@ -188,8 +188,8 @@ class UPolynomial:
 
         >>> ctx2 = fmpq_mpoly_ctx.get(('a', 'b', 'x'), TERM_ORDER)
         >>> a, b, x = ctx2.gens()
-        >>> A3 = UPolynomial.from_fmpq_mpoly(a*b*x**2 + (a + b)*x + 1, 'x')
-        >>> B3 = UPolynomial.from_fmpq_mpoly(a*x + b, 'x')
+        >>> A3 = _UPolynomial.from_fmpq_mpoly(a*b*x**2 + (a + b)*x + 1, 'x')
+        >>> B3 = _UPolynomial.from_fmpq_mpoly(a*x + b, 'x')
         >>> Q3, R3, lc_pow3 = A3.pseudo_quo_rem(B3)
         >>> print(Q3)
         (a^2*b) x^1 + (-a*b^2 + a^2 + a*b) x^0
@@ -229,7 +229,7 @@ class UPolynomial:
 
         # Trivial case
         if deg_A < deg_B:
-            return UPolynomial({}, name), UPolynomial(dict(self.summands), name), one
+            return _UPolynomial({}, name), _UPolynomial(dict(self.summands), name), one
 
         assert next(iter(self.summands.values())).context() is ctx
 
@@ -273,7 +273,7 @@ class UPolynomial:
 
         lc_pow = lc_B ** (delta if full_delta else steps)
 
-        return UPolynomial(Q, name), UPolynomial(R, name), lc_pow
+        return _UPolynomial(Q, name), _UPolynomial(R, name), lc_pow
 
 
 class Ring(RCF.abc.term.Ring[fmpq_mpoly, fmpq_mpoly_ctx]):
@@ -643,7 +643,7 @@ class Term(RCF.abc.term.Term['Term',
         return fmpq_to_mpq(unit), D
 
     @classmethod
-    def from_sage(cls, sage_poly: Any) -> Term:
+    def _from_sage(cls, sage_poly: Any) -> Term:
         """Convert a Sage polynomial to a Term. The context of the
         result is determined by the names of the variables of sage_poly, and
         their order in the term order of sage_poly. In particular, if
@@ -680,7 +680,7 @@ class Term(RCF.abc.term.Term['Term',
         [x, y]
 
         .. seealso::
-            :external:meth:`sage.rings.polynomial.multi_polynomial_ideal.MPolynomialIdeal.groebner_basis()`
+            :external:meth:`sage.rings.polynomial.multi_polynomial_ideal.MPolynomialIdeal.groebner_basis()
             <sage.rings.polynomial.multi_polynomial_ideal.MPolynomialIdeal.groebner_basis>`
         """
         terms = list(terms)
@@ -689,13 +689,13 @@ class Term(RCF.abc.term.Term['Term',
         ring = Ring()
         for term in terms:
             ring |= term._ring
-        sage_polys = [term._coerce(ring).to_sage() for term in terms]
+        sage_polys = [term._coerce(ring)._to_sage() for term in terms]
         sage_ring = sage_polys[0].parent()
         sage_ideal = sage_ring.ideal(sage_polys)
         if radical:
             sage_ideal = sage_ideal.radical()
         gbasis_sage_polys = sage_ideal.groebner_basis()
-        gbasis_terms = [Term.from_sage(p) for p in gbasis_sage_polys if not p.is_zero()]
+        gbasis_terms = [Term._from_sage(p) for p in gbasis_sage_polys if not p.is_zero()]
         return gbasis_terms
 
     @staticmethod
@@ -765,8 +765,8 @@ class Term(RCF.abc.term.Term['Term',
         """
         ring = self._ring | other._ring | x._ring
         v = str(x._poly)
-        p1 = UPolynomial.from_fmpq_mpoly(ring.coerce_poly(self._poly), v)
-        p2 = UPolynomial.from_fmpq_mpoly(ring.coerce_poly(other._poly), v)
+        p1 = _UPolynomial.from_fmpq_mpoly(ring.coerce_poly(self._poly), v)
+        p2 = _UPolynomial.from_fmpq_mpoly(ring.coerce_poly(other._poly), v)
         quo, rem, _ = p1.pseudo_quo_rem(p2)
         return Term._from_raw(quo.as_fmpq_mpoly()), Term._from_raw(rem.as_fmpq_mpoly())
 
@@ -913,7 +913,7 @@ class Term(RCF.abc.term.Term['Term',
     def _term_type() -> type[Term]:
         return Term
 
-    def to_sage(self) -> Any:
+    def _to_sage(self) -> Any:
         """Convert this Term to a Sage MPolynomial_libsingular if
         """
         from sage.all import PolynomialRing, QQ, Rational

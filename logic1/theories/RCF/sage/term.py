@@ -13,7 +13,7 @@ from sage.rings.polynomial.multi_polynomial_libsingular import (
     MPolynomial_libsingular as MPolynomial,
     MPolynomialRing_libsingular as MPolynomialRing)
 from sage.rings.polynomial.polynomial_element import (
-    Polynomial_generic_dense as UPolynomial)
+    Polynomial_generic_dense as _UPolynomial)
 from sage.rings.polynomial.polynomial_ring_constructor import (
     PolynomialRing as sage_PolynomialRing)
 from sage.rings.polynomial.term_order import TermOrder
@@ -435,7 +435,7 @@ class Term(RCF.abc.term.Term['Term',
         return unit, D
 
     @classmethod
-    def _from_u_polynomial(cls, upoly: UPolynomial) -> Term:
+    def _from_u_polynomial(cls, upoly: _UPolynomial) -> Term:
         R = upoly.parent()
         names = []
         while R != QQ:
@@ -580,8 +580,8 @@ class Term(RCF.abc.term.Term['Term',
         """
         ring = self._ring | other._ring | x._ring
         x_poly = ring.coerce_poly(x._poly)
-        self1: UPolynomial = ring.coerce_poly(self._poly).polynomial(x_poly)
-        other1: UPolynomial = ring.coerce_poly(other._poly).polynomial(x_poly)
+        self1: _UPolynomial = ring.coerce_poly(self._poly).polynomial(x_poly)
+        other1: _UPolynomial = ring.coerce_poly(other._poly).polynomial(x_poly)
         quotient, remainder = self1.pseudo_quo_rem(other1)
         return Term._from_u_polynomial(quotient), Term._from_u_polynomial(remainder)
 
