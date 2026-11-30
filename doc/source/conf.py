@@ -5,7 +5,20 @@ import os
 import subprocess
 
 from docutils import nodes
+from docutils.parsers.rst import directives
 import setuptools_scm
+from sphinx.domains.python import PyClasslike
+
+
+class ClassWithCanonicalModule(PyClasslike):
+    """Apply a canonical module to each signature of a grouped class directive."""
+
+    option_spec = {**PyClasslike.option_spec, 'canonical-module': directives.unchanged_required}
+
+    def add_target_and_index(self, name_cls, sig, signode):
+        if module := self.options.get('canonical-module'):
+            self.options['canonical'] = f'{module}.{name_cls[0]}'
+        super().add_target_and_index(name_cls, sig, signode)
 
 
 def redlog_role(name, rawtext, text, lineno, inliner, options=None, content=None):
@@ -22,6 +35,7 @@ def redlog_role(name, rawtext, text, lineno, inliner, options=None, content=None
 
 def setup(app):
     app.add_role("redlog", redlog_role)
+    app.add_directive_to_domain('py', 'class', ClassWithCanonicalModule, override=True)
 
 
 def subprocess_output(*args: str) -> str | None:

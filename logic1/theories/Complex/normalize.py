@@ -16,8 +16,8 @@ from logic1.theories.Complex.ast import (
 
 class ArithmeticEvaluator(ASTVisitor[α]):
     """Abstract visitor that evaluates an AST to an element of
-    :class:`.α`, given implementations of addition, negation and
-    multiplication.
+    :data:`~logic1.theories.Complex.types.α`, given implementations of
+    addition, negation and multiplication.
 
     .. seealso::
         :class:`.ConstantEvaluator`, :class:`.qe.RCF_Evaluator`

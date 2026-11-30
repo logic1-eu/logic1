@@ -105,7 +105,7 @@ Variables, Terms, Atoms
   Generic Types
   *************
 
-  We use type variables :data:`.atomic.α`, :data:`.atomic.τ`,
+  We use type variables :data:`atomic.α <logic1.firstorder.atomic.α>`, :data:`.atomic.τ`,
   :data:`.atomic.χ`, and :data:`.atomic.σ` with the same names and definitions
   as in module :mod:`.formula`.
 
