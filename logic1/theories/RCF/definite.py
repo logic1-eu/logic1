@@ -164,6 +164,7 @@ class Definite(Enum):
         >>> l = list(Definite)
 
         The multiplication table:
+
         >>> for x in l:
         ...     for y in l:
         ...             print(f'{x.name} * {y.name} = {Definite.mul(x,y).name}')
@@ -206,10 +207,12 @@ class Definite(Enum):
         NEGATIVE_SEMI * NEGATIVE_SEMI = POSITIVE_SEMI
 
         This multiplication is commutative:
+
         >>> all(Definite.mul(x, y) is Definite.mul(y, x) for x in l for y in l)
         True
 
         Definite.POSITIVE is a (unique) neutral element:
+
         >>> all(Definite.mul(x, Definite.POSITIVE) is x for x in l)
         True
         """

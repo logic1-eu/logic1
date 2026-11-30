@@ -14,35 +14,61 @@ if TYPE_CHECKING:
 
 
 class RingElement(Protocol):
+    """Protocol for multivariate polynomials over the rationals wrapped by
+    :class:`Term`.
+    """
 
     def __add__(self, other: Self) -> Self:
+        """Return the sum of this polynomial and ``other``.
+        """
         ...
 
     def __divmod__(self, other: Self) -> tuple[Self, Self]:
+        """Divide this polynomial by the nonzero polynomial ``other``.
+
+        The quotient and remainder ``(q, r)`` are computed using the ring's
+        monomial order and satisfy ``self == q * other + r``.
+        """
         ...
 
     def __eq__(self, other: object) -> bool:
+        """Return whether this polynomial equals ``other``.
+        """
         ...
 
     def __hash__(self) -> int:
+        """Return a hash value consistent with polynomial equality.
+        """
         ...
 
     def __mul__(self, other: Self) -> Self:
+        """Return the product of this polynomial and ``other``.
+        """
         ...
 
     def __neg__(self) -> Self:
+        """Return the additive inverse of this polynomial.
+        """
         ...
 
     def __pow__(self, n: int) -> Self:
+        """Raise this polynomial to the nonnegative integer power ``n``.
+        """
         ...
 
     def __sub__(self, other: Self) -> Self:
+        """Return the result of subtracting ``other`` from this polynomial.
+        """
         ...
 
     def is_constant(self) -> bool:
+        """Return whether this polynomial is constant, including zero.
+        """
         ...
 
     def is_zero(self) -> bool:
+        """Return whether this polynomial is the zero polynomial.
+        """
         ...
 
 
@@ -176,6 +202,8 @@ class Ring[π: RingElement, ρ](ABC):
 
 
 class VariableSet[χ: Variable](firstorder.VariableSet[χ]):
+    """Abstract base class for sets of variables in RCF backends.
+    """
 
     _stack: list[set[str]]
 
@@ -219,7 +247,7 @@ class VariableSet[χ: Variable](firstorder.VariableSet[χ]):
     def fresh(self, suffix: str = '') -> χ:
         """Return a fresh variable, by default from the sequence G0001, G0002,
         ..., G9999, G10000, ... This naming convention is inspired by Lisp's
-        gensym(). If the optional argument :data:`suffix` is specified, the
+        gensym(). If the optional argument ``suffix`` is specified, the
         sequence G0001<suffix>, G0002<suffix>, ... is used instead.
 
         >>> from logic1.theories.RCF import VV
@@ -282,6 +310,8 @@ class Term[τ: Term,
            T_Lt: AtomicFormula,
            T_Ne: AtomicFormula,
     ](firstorder.Term[τ, χ, Number, κ]):
+    """Abstract base class for terms in RCF backends.
+    """
 
     _hash: Optional[int]
     _poly: π
@@ -376,6 +406,10 @@ class Term[τ: Term,
             return self.__class__._le_type()(lhs, 0)
 
     def __len__(self) -> int:
+        """Return the number of monomials with a nonzero coefficient.
+
+        The zero polynomial has length zero.
+        """
         return sum(1 for _ in self.summands())
 
     def __lt__(self, other: Number | τ) -> T_Gt | T_Lt:
@@ -941,6 +975,8 @@ class Variable[τ: Term,
                T_Ne: AtomicFormula,
       ](firstorder.Variable[χ, Number, κ],
         Term[τ, χ, κ, π, ρ, T_Eq, T_Ge, T_Gt, T_Le, T_Lt, T_Ne]):
+    """Abstract base class for variables in RCF backends.
+    """
 
     @staticmethod
     @abstractmethod
