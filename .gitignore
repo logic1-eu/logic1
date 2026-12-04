@@ -1,8 +1,15 @@
 __pycache__
 
+# Local agent instructions
+AGENTS.md
+
 # Coverage
 .coverage
+.coverage.*
 htmlcov
+
+# pytest-benchmark
+.benchmarks
 
 # Jupyter Notebook
 .ipynb_checkpoints
@@ -29,8 +36,6 @@ output
 *.so
 *.c
 /logic1/**/*.html
-
-Leaks
 
 # VS Code
 .vscode

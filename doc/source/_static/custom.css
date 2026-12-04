@@ -26,6 +26,16 @@
   box-shadow: none !important;
 }
 
+/* supress vertical space in a table in RCF/atomic.rst */
+
+.type-variable-bindings dl.py.data {
+  margin-bottom: 0;
+}
+
+.type-variable-bindings dl.py.data > dd:empty {
+  display: none;
+}
+
 /* anything related to the dark theme */
 
 

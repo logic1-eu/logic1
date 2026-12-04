@@ -1,6 +1,13 @@
 from importlib.metadata import version as _version
 
-__version__ = _version("logic1")
+try:
+    __version__ = _version("logic1")
+except Exception:
+    from setuptools_scm import get_version as _get_version
+    try:
+        __version__ = _get_version()
+    except Exception:
+        __version__ = "unknown"
 
 from . import firstorder
 
@@ -12,4 +19,4 @@ from . import theories
 
 from .theories import Complex, RCF, Sets  # noqa
 
-__all__ = firstorder.__all__ + theories.__all__
+__all__: list[str] = firstorder.__all__ + theories.__all__

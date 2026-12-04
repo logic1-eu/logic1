@@ -13,7 +13,7 @@ There is a class :class:`AtomicFormula <.RCF.atomic.AtomicFormula>` with subclas
 Some examples can be found on the :ref:`landing page <api-RCF>` of this section.
 
 .. graphviz::
-  :class: only-light
+  :class: only-light mb-5
 
    digraph RCF_terms {
       graph [layout=neato, overlap=false, splines=line, sep=0.5, ranksep=0.5, nodesep=0.5];
@@ -83,7 +83,7 @@ Some examples can be found on the :ref:`landing page <api-RCF>` of this section.
    }
 
 .. graphviz::
-   :class: only-dark
+   :class: only-dark mb-5
 
    digraph RCF_terms {
       graph [layout=neato, overlap=false, splines=line, sep=0.5, ranksep=0.5, nodesep=0.5];
@@ -154,6 +154,41 @@ Some examples can be found on the :ref:`landing page <api-RCF>` of this section.
    }
 
 
+The classes below derive from private abstract base classes
+in the Logic1 framework. Type variables are defined as follows:
+
+.. list-table::
+   :class: type-variable-bindings
+   :header-rows: 1
+
+   * - Type variable
+     - Concrete type
+   * - .. py:data:: π
+     - ``flint.fmpq_mpoly``
+   * - .. py:data:: ρ
+     - ``flint.fmpq_mpoly_ctx``
+   * - .. py:data:: α
+          :module: logic1.theories.RCF.atomic
+     - :class:`~logic1.theories.RCF.atomic.AtomicFormula`
+   * - .. py:data:: χ
+     - :class:`~logic1.theories.RCF.term.Variable`
+   * - .. py:data:: τ
+     - :class:`~logic1.theories.RCF.term.Term`
+   * - .. py:data:: κ
+     - :class:`~logic1.theories.RCF.term.SortKey`
+   * - .. py:data:: T_Eq
+     - :class:`~logic1.theories.RCF.atomic.Eq`
+   * - .. py:data:: T_Ge
+     - :class:`~logic1.theories.RCF.atomic.Ge`
+   * - .. py:data:: T_Gt
+     - :class:`~logic1.theories.RCF.atomic.Gt`
+   * - .. py:data:: T_Le
+     - :class:`~logic1.theories.RCF.atomic.Le`
+   * - .. py:data:: T_Lt
+     - :class:`~logic1.theories.RCF.atomic.Lt`
+   * - .. py:data:: T_Ne
+     - :class:`~logic1.theories.RCF.atomic.Ne`
+
 .. automodule:: logic1.theories.RCF.term
 
   ========================
@@ -191,33 +226,44 @@ Some examples can be found on the :ref:`landing page <api-RCF>` of this section.
   .. autoclass:: Term
     :special-members:
     :exclude-members: __init__, __new__
+    :no-show-inheritance:
 
-    .. method:: +, *, -, **, /
-                __add__(other: logic1.theories.RCF.types.Number | Term) -> Term
-                __mul__(other: logic1.theories.RCF.types.Number | Term) -> Term
-                __neg__() -> Term
-                __pow__(other: int) -> Term
-                __radd__(other: logic1.theories.RCF.types.Number | Term) -> Term
-                __rmul__(other: logic1.theories.RCF.types.Number | Term) -> Term
-                __rsub__(other: logic1.theories.RCF.types.Number | Term) -> Term
-                __sub__(other: logic1.theories.RCF.types.Number | Term) -> Term
-                __truediv__(other: logic1.theories.RCF.types.Number | Term) -> Term
+    Bases: :class:`RCF.abc.term.Term <logic1.theories.RCF.abc.term.Term>`
 
-      Arithmetic operations on Terms are available as these overloaded operators.
+    .. method:: +, divmod, //, %, *, -, **, /
+                __add__(other: logic1.theories.RCF.types.Number | τ) -> τ
+                __divmod__(other: logic1.theories.RCF.types.Number | τ) -> tuple[τ, τ]
+                __floordiv__(other: logic1.theories.RCF.types.Number | τ) -> τ
+                __mod__(other: logic1.theories.RCF.types.Number | τ) -> τ
+                __mul__(other: logic1.theories.RCF.types.Number | τ) -> τ
+                __neg__() -> τ
+                __pow__(n: int) -> τ
+                __radd__(other: logic1.theories.RCF.types.Number | τ) -> τ
+                __rmul__(other: logic1.theories.RCF.types.Number | τ) -> τ
+                __rsub__(other: logic1.theories.RCF.types.Number | τ) -> τ
+                __sub__(other: logic1.theories.RCF.types.Number | τ) -> τ
+                __truediv__(other: logic1.theories.RCF.types.Number | τ) -> τ
+
+      For a nonzero divisor ``g``, ``f // g`` returns the polynomial quotient,
+      ``f % g`` returns the remainder, and ``divmod(f, g)`` returns both as a
+      pair. Exact division ``f / g`` raises :exc:`ValueError` if the remainder
+      is nonzero.
 
     .. method:: ==, >=, >, <=, <, !=
-                __eq__(other: logic1.theories.RCF.types.Number | Term) -> logic1.theories.RCF.atomic.Eq
-                __ge__(other: logic1.theories.RCF.types.Number | Term) -> logic1.theories.RCF.atomic.Ge | logic1.theories.RCF.atomic.Le
-                __gt__(other: logic1.theories.RCF.types.Number | Term) -> logic1.theories.RCF.atomic.Gt | logic1.theories.RCF.atomic.Lt
-                __le__(other: logic1.theories.RCF.types.Number | Term) -> logic1.theories.RCF.atomic.Ge | logic1.theories.RCF.atomic.Le
-                __lt__(other: logic1.theories.RCF.types.Number | Term) -> logic1.theories.RCF.atomic.Gt | logic1.theories.RCF.atomic.Lt
-                __ne__(other: logic1.theories.RCF.types.Number | Term) -> logic1.theories.RCF.atomic.Ne
+                __eq__(other: object) -> T_Eq
+                __ge__(other: logic1.theories.RCF.types.Number | τ) -> T_Ge | T_Le
+                __gt__(other: logic1.theories.RCF.types.Number | τ) -> T_Gt | T_Lt
+                __le__(other: logic1.theories.RCF.types.Number | τ) -> T_Ge | T_Le
+                __lt__(other: logic1.theories.RCF.types.Number | τ) -> T_Gt | T_Lt
+                __ne__(other: object) -> T_Ne
 
       Construction of instances of :class:`Eq <.RCF.atomic.Eq>`, :class:`Ge <.RCF.atomic.Ge>`, :class:`Gt <.RCF.atomic.Gt>`, :class:`Le <.RCF.atomic.Le>`, :class:`Lt <.RCF.atomic.Lt>`, :class:`Ne <.RCF.atomic.Ne>` is available via these overloaded operators.
 
-    .. automethod:: __init__(self, logic1.theories.RCF.types.Number) -> None
+    .. automethod:: __init__(arg: ~logic1.theories.RCF.types.Number) -> None
 
     .. automethod:: __iter__
+
+    .. automethod:: __len__
 
     .. automethod:: __str__
 
@@ -238,6 +284,8 @@ Some examples can be found on the :ref:`landing page <api-RCF>` of this section.
     .. automethod:: derivative
 
     .. automethod:: factor
+
+    .. automethod:: gbasis
 
     .. automethod:: is_constant
 
@@ -263,8 +311,6 @@ Some examples can be found on the :ref:`landing page <api-RCF>` of this section.
 
     .. automethod:: pseudo_quo_rem
 
-    .. automethod:: quo_rem
-
     .. automethod:: reduce
 
     .. automethod:: sort_key
@@ -280,31 +326,36 @@ Some examples can be found on the :ref:`landing page <api-RCF>` of this section.
 
   .. autoclass:: Variable
     :exclude-members: __init__, __new__
+    :no-show-inheritance:
+
+    Bases: :class:`Term <logic1.theories.RCF.term.Term>`,
+    :class:`RCF.abc.term.Variable <logic1.theories.RCF.abc.term.Variable>`
 
     .. automethod:: fresh
 
 
-  .. autodata:: logic1.theories.RCF.term.term_sage.τ
-
-  =========================
   Support Classes for Terms
   =========================
 
-  .. autoclass:: DEFINITE
+  .. autoclass:: logic1.theories.RCF.definite.Definite
     :members:
 
 
   .. autoclass:: SortKey
     :exclude-members: __init__, __new__
 
-.. automodule:: logic1.theories.RCF.atomic
 
   =====
   Atoms
   =====
 
+.. automodule:: logic1.theories.RCF.atomic
+
   .. autoclass:: AtomicFormula
     :exclude-members: __init__, __new__
+    :no-show-inheritance:
+
+    Bases: :class:`RCF.abc.atomic.AtomicFormula <logic1.theories.RCF.abc.atomic.AtomicFormula>`
 
     .. property:: lhs
                   rhs
@@ -403,6 +454,7 @@ Some examples can be found on the :ref:`landing page <api-RCF>` of this section.
              Le
              Lt
              Ne
+    :canonical-module: logic1.theories.RCF.flint.atomic
 
     Bases: :class:`.AtomicFormula`
 
@@ -411,3 +463,48 @@ Some examples can be found on the :ref:`landing page <api-RCF>` of this section.
       :meth:`Term.__eq__ <.RCF.term.Term.__eq__>`, :meth:`Term.__ge__ <.RCF.term.Term.__ge__>`, :meth:`Term.__gt__ <.RCF.term.Term.__gt__>`, :meth:`Term.__le__ <.RCF.term.Term.__le__>`, :meth:`Term.__lt__ <.RCF.term.Term.__lt__>`, :meth:`Term.__ne__ <.RCF.term.Term.__ne__>`
         for constructing instances of these classes using the corresponding
         infix operators ``==``, ``>=``, ``>``, ``<=``, ``<``, ``!=``.
+
+
+.. _private-classes-referenced-above:
+
+==============================================
+Private Abstract Base Classes Referenced Above
+==============================================
+
+.. attention::
+  The material below addresses implementers rather than users.
+
+.. py:class:: AtomicFormula
+  :module: logic1.theories.RCF.abc.atomic
+
+  Abstract base class for atomic formulas over real closed fields.
+
+
+.. py:class:: SortKey
+  :module: logic1.theories.RCF.abc.term
+
+  Abstract base class for RCF term sort keys.
+
+
+.. autoclass:: logic1.theories.RCF.abc.term.Term
+  :exclude-members: __init__, __new__
+  :no-show-inheritance:
+
+  Bases: :class:`firstorder.Term <logic1.firstorder.term.Term>`\ [:data:`τ`,
+  :data:`χ`, :data:`~logic1.theories.RCF.types.Number`, :data:`κ`]
+
+
+.. autoclass:: logic1.theories.RCF.abc.term.Variable
+  :exclude-members: __init__, __new__
+  :no-show-inheritance:
+
+  Bases: :class:`firstorder.Variable <logic1.firstorder.term.Variable>`\ [:data:`χ`,
+  :data:`~logic1.theories.RCF.types.Number`, :data:`κ`],
+  :class:`RCF.abc.term.Term <logic1.theories.RCF.abc.term.Term>`
+
+
+.. autoclass:: logic1.theories.RCF.abc.term.VariableSet
+  :exclude-members: __init__, __new__
+  :no-show-inheritance:
+
+  Bases: :class:`firstorder.VariableSet <logic1.firstorder.term.Variable>`\ [:data:`χ`]
