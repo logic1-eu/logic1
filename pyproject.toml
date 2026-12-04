@@ -40,7 +40,7 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools]
 # Setuptools warns that declarative ext-modules are still experimental.
 ext-modules = [
-  {name = "logic1.theories.RCF.range", sources = ["logic1/theories/RCF/range.pyx"]}
+  {name = "logic1.theories.RCF.range", sources = ["logic1/theories/RCF/range.pyx"], libraries = ["gmp"]}
 #  {name = "logic1.theories.RCF.substitution", sources = ["logic1/theories/RCF/substitution.pyx"]}
 ]
 
