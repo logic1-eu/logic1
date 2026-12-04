@@ -22,10 +22,17 @@ jobs:
           post-cleanup: all
           generate-run-shell: true
 
-      - name: Generate Documentation in HTML format
-        run: PYTHONPATH="$PYTHONPATH:$(pwd)" make cython doc
+      - name: Install Logic1
         shell: micromamba-shell {0}
+        run: |
+          SP_DIR=$(python -c 'import sysconfig; print(sysconfig.get_path("platlib"))')
+          export CFLAGS="${CFLAGS:-} -I${SP_DIR}/gmpy2"
+          python -m pip install . -vv --no-deps --no-build-isolation
 
+      - name: Generate Documentation in HTML format
+        shell: micromamba-shell {0}
+        run: make -C doc html
+        
       - uses: actions/upload-pages-artifact@v5
         with: { path: 'doc/build/html' }
 
